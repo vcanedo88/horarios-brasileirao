@@ -205,6 +205,7 @@ html,body{overflow-x:hidden}
   #tabMaxMin tbody tr{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
   #tabClubesTv tbody tr{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
   .destaque-num{font-size:26px}
+  #destTabela{grid-template-columns:minmax(0,1fr)}
   footer.rodape{flex-direction:column;align-items:flex-start}
 }
 </style>
@@ -290,6 +291,11 @@ html,body{overflow-x:hidden}
     <p class="h2sub">Média em casa no domingo até 17h, no resto do fim de semana (sexta a domingo) e em dia de semana (segunda a quinta). A última coluna mostra quanto o clube perde do domingo até 17h para o dia de semana. Clique numa coluna para ordenar.</p>
     <div class="tabela-wrap"><table class="ranking" id="tabMandante"></table></div>
     <p class="nota">Fim de semana inclui sexta à noite; segunda conta como dia de semana. Média só aparece com 2 jogos ou mais na faixa. Entre parênteses, para Flamengo, Fluminense e Vasco: a média sem os clássicos em que mandam o jogo mas dividem o estádio com a torcida rival (Fla-Flu, Fla x Vasco e Flu x Vasco), só nas faixas que têm um desses jogos.</p>
+    <div class="h2linha" style="margin-top:26px"><h2 style="font-size:17px">Público x tabela final</h2></div>
+    <p class="h2sub">À esquerda, a classificação final do Brasileirão 2026; à direita, o ranking de média de público em casa. Linha verde: o clube ficou mais bem colocado no público do que na tabela. Linha roxa: o público ficou abaixo da campanha. Escolha um clube no filtro do topo para destacar a linha dele.</p>
+    <div id="graficoTabela"></div>
+    <div id="destTabela" class="rs-grid" style="margin-top:12px"></div>
+    <p class="nota" id="notaTabela"></p>
     <div class="h2linha" style="margin-top:26px"><h2 style="font-size:17px">Maior e menor público em casa</h2><div class="sec-filtro" data-sec></div></div>
     <p class="h2sub">O maior e o menor público de cada mandante, com horário, estádio e ocupação. Clique numa coluna para ordenar.</p>
     <div class="tabela-wrap"><table class="ranking" id="tabMaxMin"></table></div>
@@ -617,6 +623,40 @@ function renderRankPub(){
   renderMaxMin(base);
 }
 const NOTA_CAP="Ocupação: público presente ÷ capacidade listada na Wikipédia para o estádio (temporada 2026); Arena Barueri, Mané Garrincha, Brinco de Ouro e Canindé sem capacidade na fonte. Santos x Flamengo na Vila Belmiro passa da capacidade listada (16.068).";
+const TABELA_FINAL=["Flamengo","Palmeiras","Cruzeiro","Fluminense","Bahia","Athletico-PR","Santos","Bragantino","Vasco","Atlético-MG","São Paulo","Corinthians","Coritiba","Vitória","Mirassol","Grêmio","Botafogo","Internacional","Remo","Chapecoense"];
+function renderTabelaPub(){
+  const box=document.getElementById("graficoTabela"); if(!box) return;
+  const S={}; DADOS.jogos.forEach(j=>{if(!j.pl)return;const [a,b]=j.pl.split(" x ").map(Number);
+    [[j.m,a,b],[j.v,b,a]].forEach(([c,gf,ga])=>{const t=S[c]=S[c]||{p:0,j:0};t.j++;t.p+=gf>ga?3:gf===ga?1:0;});});
+  const dv=j=>RIO.has(j.m)&&RIO.has(j.v);
+  const med={}; DADOS.clubes.forEach(c=>{const js=DADOS.jogos.filter(j=>j.m===c&&j.pub&&!dv(j));if(js.length)med[c]={m:js.reduce((x,j)=>x+j.pub,0)/js.length,n:js.length};});
+  const tab=TABELA_FINAL.filter(c=>S[c]); const pubR=Object.keys(med).sort((a,b)=>med[b].m-med[a].m);
+  const rk={}; tab.forEach((c,i)=>rk[c]={t:i+1}); pubR.forEach((c,i)=>{if(rk[c])rk[c].p=i+1;});
+  const W=Math.max(300,Math.min(1240,Math.round(box.clientWidth||1000))), cel=W<620;
+  const rowH=cel?30:32, top=36, H=top+tab.length*rowH+6, fs=cel?11.5:13.5, ic=cel?15:20;
+  const ctx=document.createElement("canvas").getContext("2d"); ctx.font=`500 ${fs}px Poppins, system-ui, sans-serif`;
+  const mw=Math.max(...tab.map(c=>ctx.measureText(c).width));
+  const Lw=cel?Math.round(30+ic+mw+10):300, xR=cel?Math.round(W-(26+ic+mw+6)):W-Lw;
+  const cor=d=>d>=2?"var(--verde-escuro)":d<=-2?"var(--roxo)":"var(--cinza)";
+  const yT=i=>top+(i-0.5)*rowH;
+  const img=(c,x,y)=>ESCUDOS[c]?`<image href="${ESCUDOS[c]}" x="${x}" y="${y-ic/2}" width="${ic}" height="${ic}" preserveAspectRatio="xMidYMid meet"/>`:"";
+  const sel=st.clube||null;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Classificação final x ranking de média de público" style="display:block;font-family:var(--sans)">`;
+  s+=`<text x="0" y="16" font-size="${cel?11:12}" font-weight="700" fill="var(--texto-2)" letter-spacing=".05em">TABELA FINAL</text><text x="${W}" y="16" text-anchor="end" font-size="${cel?11:12}" font-weight="700" fill="var(--texto-2)" letter-spacing=".05em">${cel?"MÉDIA DE PÚBLICO":"MÉDIA DE PÚBLICO EM CASA"}</text>`;
+  const ord=[...tab].sort((a,b)=>Math.abs(rk[a].t-rk[a].p)-Math.abs(rk[b].t-rk[b].p));
+  for(const c of ord){const r=rk[c]; if(!r.p) continue; const d=r.t-r.p; const op=sel?(c===sel?1:.15):1;
+    s+=`<g opacity="${op}"><line x1="${Lw+4}" y1="${yT(r.t)}" x2="${xR-4}" y2="${yT(r.p)}" stroke="${cor(d)}" stroke-width="${c===sel?4:2.5}" stroke-linecap="round"/><circle cx="${Lw+4}" cy="${yT(r.t)}" r="3.5" fill="${cor(d)}"/><circle cx="${xR-4}" cy="${yT(r.p)}" r="3.5" fill="${cor(d)}"/><title>${c}: ${r.t}º na tabela, ${r.p}º na média de público (${nf.format(Math.round(med[c].m))})</title></g>`;}
+  tab.forEach((c,i)=>{const y=yT(i+1); const op=sel&&c!==sel?.35:1; const fw=c===sel?700:500;
+    s+=`<g opacity="${op}"><text x="20" y="${y+fs*0.35}" text-anchor="end" font-size="${fs}" font-weight="700" fill="var(--texto-2)">${i+1}</text>${img(c,26,y)}<text x="${30+ic}" y="${y+fs*0.35}" font-size="${fs}" font-weight="${fw}" fill="var(--texto)">${c}</text>${cel?"":`<text x="${Lw-6}" y="${y+fs*0.35}" text-anchor="end" font-size="12" fill="var(--texto-2)">${S[c].p} pts</text>`}</g>`;});
+  pubR.forEach((c,i)=>{const y=yT(i+1); const op=sel&&c!==sel?.35:1; const fw=c===sel?700:500;
+    const xn=xR+8; s+=`<g opacity="${op}"><text x="${xn+14}" y="${y+fs*0.35}" text-anchor="end" font-size="${fs}" font-weight="700" fill="var(--texto-2)">${i+1}</text>${img(c,xn+18,y)}<text x="${xn+22+ic}" y="${y+fs*0.35}" font-size="${fs}" font-weight="${fw}" fill="var(--texto)">${c}</text>${cel?"":`<text x="${W}" y="${y+fs*0.35}" text-anchor="end" font-size="12" fill="var(--texto-2)">${nf.format(Math.round(med[c].m))}</text>`}</g>`;});
+  s+="</svg>"; box.innerHTML=s;
+  const L=tab.filter(c=>rk[c].p).map(c=>({c,t:rk[c].t,p:rk[c].p,d:rk[c].t-rk[c].p,m:med[c].m}));
+  const acima=[...L].sort((a,b)=>b.d-a.d).slice(0,3), abaixo=[...L].sort((a,b)=>a.d-b.d).slice(0,3);
+  const lin=x=>`<li>${x.c}: ${x.t}º na tabela, ${x.p}º no público (${nf.format(Math.round(x.m))})</li>`;
+  document.getElementById("destTabela").innerHTML=`<div class="rs forte" style="border-left-color:var(--verde-escuro)"><span class="rot"><b style="display:inline;font-size:13px">Público acima da campanha</b></span><ul class="rs-lista">${acima.map(lin).join("")}</ul></div><div class="rs forte"><span class="rot"><b style="display:inline;font-size:13px">Público abaixo da campanha</b></span><ul class="rs-lista">${abaixo.map(lin).join("")}</ul></div>`;
+  document.getElementById("notaTabela").textContent="Tabela final: 380 jogos. Mirassol à frente do Grêmio no desempate (44 pontos, mesmas vitórias e saldo), como na classificação divulgada. Média de público: todos os jogos em casa com público, sem os clássicos em que Flamengo, Fluminense e Vasco dividem o estádio com a torcida rival. Linha cinza: diferença de até 1 posição. Não muda com os filtros de transmissão, período e mando.";
+}
 function renderMaxMin(base){
   const notas=[];
   const L=DADOS.clubes.map(c=>{const js=base.filter(j=>j.m===c).sort((a,b)=>b.pub-a.pub);if(!js.length)return null;
@@ -730,7 +770,7 @@ function renderSecFiltros(){
 }
 function render(){
   try{localStorage.setItem("horarios26",JSON.stringify({clube:st.clube}))}catch(e){}
-  syncChips();renderSecFiltros();renderGrade();renderFicha();renderRanking();renderFaixas();renderPublico();renderPreco();renderRankPub();renderTv();renderClubesTv();renderTvPub();renderEuropa();
+  syncChips();renderSecFiltros();renderGrade();renderFicha();renderRanking();renderFaixas();renderPublico();renderPreco();renderRankPub();renderTabelaPub();renderTv();renderClubesTv();renderTvPub();renderEuropa();
   rotular();
 }
 // no celular cada célula mostra o nome da coluna acima do valor
@@ -774,7 +814,7 @@ function init(){
   document.getElementById("fonte").textContent=DADOS.fonte;
   {const P=DADOS.jogos.filter(j=>j.pub);const ult=P.map(j=>j.d).sort((a,b)=>{const[x,y]=a.split("/"),[w,z]=b.split("/");return (+y*100+ +x)-(+z*100+ +w);}).pop();if(ult)document.getElementById("subPub").textContent=` · público de ${P.length} jogos, até ${ult}`;}
   renderKpis();renderSemana();render();
-  let lw=window.innerWidth,tmr;window.addEventListener("resize",()=>{if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(tmr);tmr=setTimeout(renderSemana,150);});
+  let lw=window.innerWidth,tmr;window.addEventListener("resize",()=>{if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(tmr);tmr=setTimeout(()=>{renderSemana();renderTabelaPub();},150);});
 }
 init();
 </script>
