@@ -702,7 +702,7 @@ function renderTicket(){
   const med=a=>{const s=[...a].sort((x,y)=>x-y),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2;};
   const L=DADOS.clubes.map(c=>{const js=J.filter(j=>j.m===c);if(!js.length)return null;const pub=js.reduce((a,j)=>a+j.pub,0),rd=js.reduce((a,j)=>a+j.rd,0);
     const jc2=js.filter(j=>j.cap);const caro=js.reduce((a,j)=>j.rd/j.pub>a.rd/a.pub?j:a);
-    return{c,n:js.length,tk:rd/pub,tkm:med(js.map(j=>j.rd/j.pub)),pub:pub/js.length,oc:jc2.length?jc2.reduce((a,j)=>a+j.pub/j.cap,0)/jc2.length:null,rj:rd/js.length,caro};}).filter(Boolean);
+    return{c,n:js.length,tk:rd/pub,tkm:med(js.map(j=>j.rd/j.pub)),pub:pub/js.length,oc:jc2.length?jc2.reduce((a,j)=>a+j.pub/j.cap,0)/jc2.length:null,rj:rd/js.length,rt:rd,caro};}).filter(Boolean);
   const eixo=st.eixoTk==="oc"?"oc":"pub", sel=st.clube||null;
   const W=Math.max(300,Math.min(1240,Math.round(box.clientWidth||1000))), cel=W<620;
   const H=cel?300:380, ml=cel?44:58, mr=14, mt=14, mb=cel?38:42, ic=cel?15:24;
@@ -726,8 +726,8 @@ function renderTicket(){
   ordena(L,ORD.tkt);
   const brl=v=>"R$ "+v.toFixed(2).replace(".",",");
   const mxr=Math.max(...L.map(x=>x.rj));
-  let h=thx("tkt",[[null,"#",1],["c","Mandante",0,1],["tk","Ingresso médio",1],["tkm","No jogo mediano",1],["pub","Público médio",1],["oc","Ocupação",1],["rj","Renda média por jogo",1]])+"<tbody>";
-  L.forEach((x,i)=>{const on=sel&&x.c===sel;h+=`<tr tabindex="0"${on?' class="ativo"':""}><td class="n">${i+1}</td><td><span class="clube">${escudo(x.c)}${x.c}</span></td><td class="n" style="font-weight:700">${brl(x.tk)}</td><td class="n">${brl(x.tkm)}</td><td class="n">${nf.format(Math.round(x.pub))}</td><td class="n">${x.oc==null?"–":Math.round(x.oc*100)+"%"}</td><td class="n">R$ ${(x.rj/1e6).toFixed(2).replace(".",",")} mi <span class="mini" style="width:${x.rj/mxr*60}px"></span></td></tr>`;});
+  let h=thx("tkt",[[null,"#",1],["c","Mandante",0,1],["tk","Ingresso médio",1],["tkm","No jogo mediano",1],["pub","Público médio",1],["oc","Ocupação",1],["rj","Renda média por jogo",1],["rt","Arrecadação total",1]])+"<tbody>";
+  L.forEach((x,i)=>{const on=sel&&x.c===sel;h+=`<tr tabindex="0"${on?' class="ativo"':""}><td class="n">${i+1}</td><td><span class="clube">${escudo(x.c)}${x.c}</span></td><td class="n" style="font-weight:700">${brl(x.tk)}</td><td class="n">${brl(x.tkm)}</td><td class="n">${nf.format(Math.round(x.pub))}</td><td class="n">${x.oc==null?"–":Math.round(x.oc*100)+"%"}</td><td class="n">R$ ${(x.rj/1e6).toFixed(2).replace(".",",")} mi <span class="mini" style="width:${x.rj/mxr*60}px"></span></td><td class="n">R$ ${(x.rt/1e6).toFixed(1).replace(".",",")} mi</td></tr>`;});
   document.getElementById("tabTicket").innerHTML=h+"</tbody>";
   document.getElementById("notaTicket").textContent=`Ingresso médio: renda bruta do borderô ÷ público presente, somando todos os jogos em casa (média do campeonato: R$ ${tkL.toFixed(2).replace(".",",")}). Como o público presente inclui sócios com desconto, gratuidades e cortesias, é a receita por pessoa no estádio, não o preço de tabela. "No jogo mediano": metade dos jogos do clube ficou acima, metade abaixo; quando fica bem abaixo do ingresso médio (Remo, Chapecoense, Mirassol), poucos jogos grandes puxam a média. Leitura: os clubes que cobram mais também levam mais gente, porque o preço sobe onde a procura é maior, e dentro de cada clube o mesmo acontece: em 14 dos 20 mandantes, os jogos com ingresso médio mais alto tenderam a ter mais público. Fora da curva: Bahia e Vitória ocupam mais do que a média do campeonato com ingressos entre os três mais baratos; Fluminense e Botafogo cobram abaixo da média e, mesmo assim, ocupam pouco do estádio. Usa os 380 jogos e não muda com os filtros; o clube escolhido fica em destaque.`;
 }
