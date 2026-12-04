@@ -287,6 +287,12 @@ html,body{overflow-x:hidden}
     <div class="tabela-wrap"><table class="ranking" id="tabPreco"></table></div>
     <p class="nota" id="notaPreco"></p>
     <p class="nota">Em dia de semana o ingresso médio é mais barato e, mesmo assim, vai menos gente: o preço não explica a queda. Num modelo que também desconta o preço, a faixa de 21h ou mais em dia de semana ainda perde cerca de 15% de público. Renda dos 380 jogos.</p>
+    <h2 style="margin-top:26px;font-size:17px">Ingresso médio por mandante</h2>
+    <p class="h2sub">Quanto cada clube arrecadou por pessoa em casa e quanta gente levou. Cada escudo é um mandante; as linhas tracejadas são as médias do campeonato.</p>
+    <div class="controles" style="border:0;padding:0 0 8px;margin:0"><div class="ctl"><span class="rot">Eixo vertical</span><div class="chips" id="chEixoTk"></div></div></div>
+    <div id="graficoTicket"></div>
+    <div class="tabela-wrap" style="margin-top:14px"><table class="ranking" id="tabTicket"></table></div>
+    <p class="nota" id="notaTicket"></p>
     </div>
   </section>
 
@@ -358,11 +364,11 @@ const tvTag=(d,longo)=>`<span class="tv tv-${TVCLS[d]||"sem"}">${d==="Record/Caz
 const CBF27={"Ter|20:00":2,"Qua|19:30":2,"Qua|20:30":2,"Qua|21:30":2,"Qui|20:00":2,"Sáb|16:00":2,"Sáb|19:30":1,"Dom|11:00":1,"Dom|16:00":3,"Dom|18:00":2,"Dom|19:30":1,"Sex|20:00":"alt","Seg|20:00":"alt"};
 const minutos=h=>+h.slice(0,2)*60+ +h.slice(3);
 
-const st={clube:"",mando:"todos",tv:"todas",per:"todo",sobre:new Set(),slot:"todos",ord:{col:"noite",desc:true},recorte:"todos",ordM:{col:"tot",desc:true},ordX:{col:"max",desc:true},visao:"horario",mandoR:"todos"};
+const st={clube:"",mando:"todos",tv:"todas",per:"todo",sobre:new Set(),slot:"todos",ord:{col:"noite",desc:true},recorte:"todos",ordM:{col:"tot",desc:true},ordX:{col:"max",desc:true},visao:"horario",mandoR:"todos",eixoTk:"pub"};
 const RIO=new Set(["Flamengo","Fluminense","Vasco"]);
 const comFla=j=>j.m==="Flamengo"||j.v==="Flamengo";
 const seta=(o,c)=>o.col===c?(o.desc?" ↓":" ↑"):"";
-const ORD={visit:{col:"ef",desc:true},clubestv:{col:"g",desc:true},tvpub:{col:"ef",desc:true},preco:{col:"fo",desc:false},eu:{col:"combos",desc:true},top:{col:"pub",desc:true},faixas:{col:"ajust",desc:true},pubh:{col:"ind",desc:true},flacasa:{col:"media",desc:true},flafora:{col:"ind",desc:true},tv:{col:"n",desc:true}};
+const ORD={tkt:{col:"tk",desc:true},visit:{col:"ef",desc:true},clubestv:{col:"g",desc:true},tvpub:{col:"ef",desc:true},preco:{col:"fo",desc:false},eu:{col:"combos",desc:true},top:{col:"pub",desc:true},faixas:{col:"ajust",desc:true},pubh:{col:"ind",desc:true},flacasa:{col:"media",desc:true},flafora:{col:"ind",desc:true},tv:{col:"n",desc:true}};
 const FAIXA_ORD=["Dia de semana até 19h","Dia de semana 19h30 a 20h30","Dia de semana 21h ou mais","Sexta à noite","Sábado até 17h","Sábado 17h30 a 19h30","Sábado 20h ou mais","Domingo 11h","Domingo 16h","Domingo 17h30 a 19h30","Domingo 20h ou mais"];
 const fo=f=>{const i=FAIXA_ORD.indexOf(f);return i<0?99:i;};
 const faixaHtml=f=>{for(const p of["Dia de semana","Domingo","Sábado","Sexta"]) if(f.startsWith(p)) return `<b>${p}</b>${f.slice(p.length)}`; return f;};
@@ -397,7 +403,7 @@ function chips(id,ops,key,multi){
     render();});
 }
 function syncChips(){
-  for(const[id,key,multi]of[["chMando","mando"],["chTv","tv"],["chPer","per"],["chSobre","sobre",1],["chRecorte","recorte"],["chVisao","visao"],["chMandoR","mandoR"]])
+  for(const[id,key,multi]of[["chMando","mando"],["chTv","tv"],["chPer","per"],["chSobre","sobre",1],["chRecorte","recorte"],["chVisao","visao"],["chEixoTk","eixoTk"],["chMandoR","mandoR"]])
     document.querySelectorAll(`#${id} .chip`).forEach(b=>b.setAttribute("aria-pressed",multi?st[key].has(b.dataset.v):st[key]===b.dataset.v));
   document.getElementById("chMando").style.opacity=st.clube?1:.4;
 }
@@ -688,6 +694,43 @@ function renderTabelaPub(){
   document.getElementById("destTabela").innerHTML=`<div class="rs forte"><span class="rot"><b style="display:inline;font-size:13px">Público acima da campanha</b></span><ul class="rs-lista">${acima.map(lin).join("")}</ul></div><div class="rs forte" style="border-left-color:var(--verde-escuro)"><span class="rot"><b style="display:inline;font-size:13px">Público abaixo da campanha</b></span><ul class="rs-lista">${abaixo.map(lin).join("")}</ul></div>`;
   document.getElementById("notaTabela").textContent="Tabela final: 380 jogos. Mirassol à frente do Grêmio no desempate (44 pontos, mesmas vitórias e saldo), como na classificação divulgada. Média de público: todos os jogos em casa com público, sem os clássicos em que Flamengo, Fluminense e Vasco dividem o estádio com a torcida rival. Linha cinza: diferença de até 1 posição. Não muda com os filtros de transmissão, período e mando.";
 }
+function renderTicket(){
+  const box=document.getElementById("graficoTicket"); if(!box) return;
+  const J=DADOS.jogos.filter(j=>j.pub&&j.rd);
+  const tkL=J.reduce((a,j)=>a+j.rd,0)/J.reduce((a,j)=>a+j.pub,0), pubL=J.reduce((a,j)=>a+j.pub,0)/J.length;
+  const jc=J.filter(j=>j.cap), ocL=jc.reduce((a,j)=>a+j.pub/j.cap,0)/jc.length;
+  const med=a=>{const s=[...a].sort((x,y)=>x-y),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2;};
+  const L=DADOS.clubes.map(c=>{const js=J.filter(j=>j.m===c);if(!js.length)return null;const pub=js.reduce((a,j)=>a+j.pub,0),rd=js.reduce((a,j)=>a+j.rd,0);
+    const jc2=js.filter(j=>j.cap);const caro=js.reduce((a,j)=>j.rd/j.pub>a.rd/a.pub?j:a);
+    return{c,n:js.length,tk:rd/pub,tkm:med(js.map(j=>j.rd/j.pub)),pub:pub/js.length,oc:jc2.length?jc2.reduce((a,j)=>a+j.pub/j.cap,0)/jc2.length:null,rj:rd/js.length,caro};}).filter(Boolean);
+  const eixo=st.eixoTk==="oc"?"oc":"pub", sel=st.clube||null;
+  const W=Math.max(300,Math.min(1240,Math.round(box.clientWidth||1000))), cel=W<620;
+  const H=cel?300:380, ml=cel?44:58, mr=14, mt=14, mb=cel?38:42, ic=cel?15:24;
+  const xs=L.map(x=>x.tk), x0=Math.floor((Math.min(...xs)-5)/10)*10, x1=Math.ceil((Math.max(...xs)+5)/10)*10;
+  const ys=L.map(x=>x[eixo]), y0=0, y1=eixo==="oc"?1:Math.ceil(Math.max(...ys)*1.08/10000)*10000;
+  const X=v=>ml+(v-x0)/(x1-x0)*(W-ml-mr), Y=v=>mt+(1-(v-y0)/(y1-y0))*(H-mt-mb);
+  const fy=v=>eixo==="oc"?Math.round(v*100)+"%":(v/1000)+" mil";
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ingresso médio x ${eixo==="oc"?"ocupação":"público médio"} por mandante" style="display:block;font-family:var(--sans)">`;
+  const fs=cel?10.5:12;
+  const ty=eixo==="oc"?[0,.25,.5,.75,1]:Array.from({length:y1/10000+1},(_,i)=>i*10000).filter((v,i)=>!cel||i%2===0);
+  ty.forEach(v=>{s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--linha)" stroke-width="1"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="${fs}" fill="var(--texto-2)">${fy(v)}</text>`;});
+  for(let v=x0;v<=x1;v+=(cel?20:10)) s+=`<text x="${X(v)}" y="${H-mb+16}" text-anchor="${v===x0?"start":v+(cel?20:10)>x1?"end":"middle"}" font-size="${fs}" fill="var(--texto-2)">R$ ${v}</text>`;
+  s+=`<text x="${(ml+W-mr)/2}" y="${H-4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--texto-2)" letter-spacing=".04em">INGRESSO MÉDIO (RENDA ÷ PÚBLICO)</text>`;
+  const yl=eixo==="oc"?ocL:pubL;
+  s+=`<line x1="${X(tkL)}" x2="${X(tkL)}" y1="${mt}" y2="${H-mb}" stroke="var(--texto-2)" stroke-dasharray="4 4" opacity=".6"/><line x1="${ml}" x2="${W-mr}" y1="${Y(yl)}" y2="${Y(yl)}" stroke="var(--texto-2)" stroke-dasharray="4 4" opacity=".6"/>`;
+  s+=`<text x="${X(tkL)+5}" y="${mt+10}" font-size="${fs}" fill="var(--texto-2)">média R$ ${tkL.toFixed(0)}</text><text x="${W-mr}" y="${Y(yl)-5}" text-anchor="end" font-size="${fs}" fill="var(--texto-2)">média ${eixo==="oc"?Math.round(ocL*100)+"%":nf.format(Math.round(pubL))}</text>`;
+  const ord=[...L].sort((a,b)=>(a.c===sel)-(b.c===sel));
+  ord.forEach(x=>{const cx=X(x.tk),cy=Y(x[eixo]);const op=sel&&x.c!==sel?.25:1;const r=x.c===sel?ic*1.3:ic;
+    s+=`<g opacity="${op}">${ESCUDOS[x.c]?`<image href="${ESCUDOS[x.c]}" x="${cx-r/2}" y="${cy-r/2}" width="${r}" height="${r}" preserveAspectRatio="xMidYMid meet"/>`:`<circle cx="${cx}" cy="${cy}" r="${r/3}" fill="var(--roxo)"/>`}<title>${x.c}: ingresso médio R$ ${x.tk.toFixed(2).replace(".",",")}, público médio ${nf.format(Math.round(x.pub))}, ocupação ${x.oc==null?"–":Math.round(x.oc*100)+"%"}</title></g>`;});
+  s+="</svg>"; box.innerHTML=s;
+  ordena(L,ORD.tkt);
+  const brl=v=>"R$ "+v.toFixed(2).replace(".",",");
+  const mxr=Math.max(...L.map(x=>x.rj));
+  let h=thx("tkt",[[null,"#",1],["c","Mandante",0,1],["tk","Ingresso médio",1],["tkm","No jogo mediano",1],["pub","Público médio",1],["oc","Ocupação",1],["rj","Renda média por jogo",1]])+"<tbody>";
+  L.forEach((x,i)=>{const on=sel&&x.c===sel;h+=`<tr tabindex="0"${on?' class="ativo"':""}><td class="n">${i+1}</td><td><span class="clube">${escudo(x.c)}${x.c}</span></td><td class="n" style="font-weight:700">${brl(x.tk)}</td><td class="n">${brl(x.tkm)}</td><td class="n">${nf.format(Math.round(x.pub))}</td><td class="n">${x.oc==null?"–":Math.round(x.oc*100)+"%"}</td><td class="n">R$ ${(x.rj/1e6).toFixed(2).replace(".",",")} mi <span class="mini" style="width:${x.rj/mxr*60}px"></span></td></tr>`;});
+  document.getElementById("tabTicket").innerHTML=h+"</tbody>";
+  document.getElementById("notaTicket").textContent=`Ingresso médio: renda bruta do borderô ÷ público presente, somando todos os jogos em casa (média do campeonato: R$ ${tkL.toFixed(2).replace(".",",")}). Como o público presente inclui sócios com desconto, gratuidades e cortesias, é a receita por pessoa no estádio, não o preço de tabela. "No jogo mediano": metade dos jogos do clube ficou acima, metade abaixo; quando fica bem abaixo do ingresso médio (Remo, Chapecoense, Mirassol), poucos jogos grandes puxam a média. Leitura: os clubes que cobram mais também levam mais gente, porque o preço sobe onde a procura é maior, e dentro de cada clube o mesmo acontece: em 14 dos 20 mandantes, os jogos com ingresso médio mais alto tenderam a ter mais público. Fora da curva: Bahia e Vitória ocupam mais do que a média do campeonato com ingressos entre os três mais baratos; Fluminense e Botafogo cobram abaixo da média e, mesmo assim, ocupam pouco do estádio. Usa os 380 jogos e não muda com os filtros; o clube escolhido fica em destaque.`;
+}
 function renderMaxMin(base){
   const notas=[];
   const L=DADOS.clubes.map(c=>{const js=base.filter(j=>j.m===c).sort((a,b)=>b.pub-a.pub);if(!js.length)return null;
@@ -817,7 +860,7 @@ function renderSecFiltros(){
 }
 function render(){
   try{localStorage.setItem("horarios26",JSON.stringify({clube:st.clube}))}catch(e){}
-  syncChips();renderSecFiltros();renderGrade();renderFicha();renderRanking();renderFaixas();renderPublico();renderPreco();renderRankPub();renderTabelaPub();renderVisitante();renderTv();renderClubesTv();renderTvPub();renderEuropa();
+  syncChips();renderSecFiltros();renderGrade();renderFicha();renderRanking();renderFaixas();renderPublico();renderPreco();renderTicket();renderRankPub();renderTabelaPub();renderVisitante();renderTv();renderClubesTv();renderTvPub();renderEuropa();
   rotular();
 }
 // no celular cada célula mostra o nome da coluna acima do valor
@@ -844,6 +887,7 @@ function init(){
   chips("chSobre",[["cbf","Grade CBF 2027","sobre-cbf"]],"sobre",1);
   chips("chVisao",[["horario","Horário"],["dia","Dia da semana"],["luz","Luz do dia"]],"visao");
   chips("chMandoR",[["todos","Casa e fora"],["casa","Só em casa"],["fora","Só fora"]],"mandoR");
+  chips("chEixoTk",[["pub","Público médio"],["oc","Ocupação"]],"eixoTk");
   chips("chRecorte",[["todos","Todos os jogos"],["semfla","Sem o Flamengo"],["fla","Só o Flamengo"]],"recorte");
   document.getElementById("grade").addEventListener("click",e=>{const b=e.target.closest(".celula");if(!b||b.classList.contains("vazia"))return;st.slot=st.slot===b.dataset.k?"todos":b.dataset.k;render();});
   document.getElementById("ficha").addEventListener("click",e=>{if(e.target.closest("[data-todos]")){st.slot="todos";render();}});
@@ -861,7 +905,7 @@ function init(){
   document.getElementById("fonte").textContent=DADOS.fonte;
   {const P=DADOS.jogos.filter(j=>j.pub);const ult=P.map(j=>j.d).sort((a,b)=>{const[x,y]=a.split("/"),[w,z]=b.split("/");return (+y*100+ +x)-(+z*100+ +w);}).pop();if(ult)document.getElementById("subPub").textContent=` · público de ${P.length} jogos, até ${ult}`;}
   renderKpis();renderSemana();renderMediaAno();render();
-  let lw=window.innerWidth,tmr;window.addEventListener("resize",()=>{if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(tmr);tmr=setTimeout(()=>{renderSemana();renderMediaAno();renderTabelaPub();},150);});
+  let lw=window.innerWidth,tmr;window.addEventListener("resize",()=>{if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(tmr);tmr=setTimeout(()=>{renderSemana();renderMediaAno();renderTabelaPub();renderTicket();},150);});
 }
 init();
 </script>
