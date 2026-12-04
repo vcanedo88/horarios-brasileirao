@@ -292,7 +292,7 @@ html,body{overflow-x:hidden}
     <div class="tabela-wrap"><table class="ranking" id="tabMandante"></table></div>
     <p class="nota">Fim de semana inclui sexta à noite; segunda conta como dia de semana. Média só aparece com 2 jogos ou mais na faixa. Entre parênteses, para Flamengo, Fluminense e Vasco: a média sem os clássicos em que mandam o jogo mas dividem o estádio com a torcida rival (Fla-Flu, Fla x Vasco e Flu x Vasco), só nas faixas que têm um desses jogos.</p>
     <div class="h2linha" style="margin-top:26px"><h2 style="font-size:17px">Público x tabela final</h2></div>
-    <p class="h2sub">À esquerda, a classificação final do Brasileirão 2026; à direita, o ranking de média de público em casa. Linha verde: o clube ficou mais bem colocado no público do que na tabela. Linha roxa: o público ficou abaixo da campanha. Escolha um clube no filtro do topo para destacar a linha dele.</p>
+    <p class="h2sub">À esquerda, a classificação final do Brasileirão 2026; à direita, o ranking de média de público em casa. Linha roxa: o clube ficou mais bem colocado no público do que na tabela. Linha verde: o público ficou abaixo da campanha. Escolha um clube no filtro do topo para destacar a linha dele.</p>
     <div id="graficoTabela"></div>
     <div id="destTabela" class="rs-grid" style="margin-top:12px"></div>
     <p class="nota" id="notaTabela"></p>
@@ -637,7 +637,7 @@ function renderTabelaPub(){
   const ctx=document.createElement("canvas").getContext("2d"); ctx.font=`500 ${fs}px Poppins, system-ui, sans-serif`;
   const mw=Math.max(...tab.map(c=>ctx.measureText(c).width));
   const Lw=cel?Math.round(30+ic+mw+10):300, xR=cel?Math.round(W-(26+ic+mw+6)):W-Lw;
-  const cor=d=>d>=2?"var(--verde-escuro)":d<=-2?"var(--roxo)":"var(--cinza)";
+  const cor=d=>d>=2?"var(--roxo)":d<=-2?"var(--verde-escuro)":"var(--cinza)";
   const yT=i=>top+(i-0.5)*rowH;
   const img=(c,x,y)=>ESCUDOS[c]?`<image href="${ESCUDOS[c]}" x="${x}" y="${y-ic/2}" width="${ic}" height="${ic}" preserveAspectRatio="xMidYMid meet"/>`:"";
   const sel=st.clube||null;
@@ -654,7 +654,7 @@ function renderTabelaPub(){
   const L=tab.filter(c=>rk[c].p).map(c=>({c,t:rk[c].t,p:rk[c].p,d:rk[c].t-rk[c].p,m:med[c].m}));
   const acima=[...L].sort((a,b)=>b.d-a.d).slice(0,3), abaixo=[...L].sort((a,b)=>a.d-b.d).slice(0,3);
   const lin=x=>`<li>${x.c}: ${x.t}º na tabela, ${x.p}º no público (${nf.format(Math.round(x.m))})</li>`;
-  document.getElementById("destTabela").innerHTML=`<div class="rs forte" style="border-left-color:var(--verde-escuro)"><span class="rot"><b style="display:inline;font-size:13px">Público acima da campanha</b></span><ul class="rs-lista">${acima.map(lin).join("")}</ul></div><div class="rs forte"><span class="rot"><b style="display:inline;font-size:13px">Público abaixo da campanha</b></span><ul class="rs-lista">${abaixo.map(lin).join("")}</ul></div>`;
+  document.getElementById("destTabela").innerHTML=`<div class="rs forte"><span class="rot"><b style="display:inline;font-size:13px">Público acima da campanha</b></span><ul class="rs-lista">${acima.map(lin).join("")}</ul></div><div class="rs forte" style="border-left-color:var(--verde-escuro)"><span class="rot"><b style="display:inline;font-size:13px">Público abaixo da campanha</b></span><ul class="rs-lista">${abaixo.map(lin).join("")}</ul></div>`;
   document.getElementById("notaTabela").textContent="Tabela final: 380 jogos. Mirassol à frente do Grêmio no desempate (44 pontos, mesmas vitórias e saldo), como na classificação divulgada. Média de público: todos os jogos em casa com público, sem os clássicos em que Flamengo, Fluminense e Vasco dividem o estádio com a torcida rival. Linha cinza: diferença de até 1 posição. Não muda com os filtros de transmissão, período e mando.";
 }
 function renderMaxMin(base){
