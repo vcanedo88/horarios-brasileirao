@@ -888,7 +888,7 @@ function init(){
   chips("chVisao",[["horario","Horário"],["dia","Dia da semana"],["luz","Luz do dia"]],"visao");
   chips("chMandoR",[["todos","Casa e fora"],["casa","Só em casa"],["fora","Só fora"]],"mandoR");
   chips("chEixoTk",[["pub","Público médio"],["oc","Ocupação"]],"eixoTk");
-  chips("chRecorte",[["todos","Todos os jogos"],["semfla","Sem o Flamengo"],["fla","Só o Flamengo"]],"recorte");
+  chips("chRecorte",[["todos","Todos os jogos"],["semfla",`Sem ${'<img src="'+ESCUDOS["Flamengo"]+'" alt="Flamengo" style="width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-left:5px">'}`],["fla",`Só ${'<img src="'+ESCUDOS["Flamengo"]+'" alt="Flamengo" style="width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-left:5px">'}`]],"recorte");
   document.getElementById("grade").addEventListener("click",e=>{const b=e.target.closest(".celula");if(!b||b.classList.contains("vazia"))return;st.slot=st.slot===b.dataset.k?"todos":b.dataset.k;render();});
   document.getElementById("ficha").addEventListener("click",e=>{if(e.target.closest("[data-todos]")){st.slot="todos";render();}});
   const rk=document.getElementById("ranking");
