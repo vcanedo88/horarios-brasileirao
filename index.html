@@ -259,7 +259,11 @@ html,body{overflow-x:hidden}
     <h2 style="margin-top:22px;font-size:17px">Rodadas em dia de semana por ano</h2>
     <p class="h2sub">Das 38 rodadas da Série A, quantas foram disputadas de segunda a quinta. 2027: calendário divulgado pela CBF.</p>
     <div id="graficoAnos"></div>
-    <p class="nota">Rodada classificada pelo dia em que a maioria dos jogos aconteceu. Médias de 2023 a 2025 divulgadas pela imprensa: 26.502, 25.778 e 25.531.</p>
+    <p class="nota">Rodada classificada pelo dia em que a maioria dos jogos aconteceu.</p>
+    <h2 style="margin-top:22px;font-size:17px">Média de público por ano</h2>
+    <p class="h2sub">Pagantes por jogo na Série A. Em 2026, 24.114: a terceira queda seguida depois do recorde de 2023, 5,6% abaixo de 2025 e 8,5% abaixo de 2023.</p>
+    <div id="graficoMediaAno"></div>
+    <p class="nota">Fonte: Ranking da CBF (rankingcbf.com), média de pagantes da Série A, atualizada em 04/12/2026; 2026 com os 380 jogos. 2020 e 2021 ficam fora: jogos sem público ou com público limitado pela pandemia. O resto do painel usa público presente, que é maior: em 2026, 25.161 por jogo.</p>
   </section>
 
   <section class="bloco" id="blocoPublico">
@@ -674,6 +678,22 @@ function renderMaxMin(base){
   document.getElementById("tabMaxMin").innerHTML=h+"</tbody>";
   document.getElementById("notaMaxMin").textContent=notas.length?`Fla-Flu, Fla x Vasco e Flu x Vasco ficam fora do maior público, porque as torcidas dividem o estádio: ${notas.join("; ")}. Respeita os filtros de transmissão e período. ${NOTA_CAP}`:"Respeita os filtros de transmissão e período. "+NOTA_CAP;
 }
+const MEDIA_ANO=[[2018,18840],[2019,21236],[2020,null],[2021,null],[2022,20700],[2023,26362],[2024,25810],[2025,25542],[2026,24114]];
+function renderMediaAno(){
+  const box=document.getElementById("graficoMediaAno"); if(!box) return;
+  const W=Math.max(300,Math.min(1200,Math.round(box.clientWidth||1000))), cel=W<620, H=cel?190:230, pb=26, pt=24;
+  const mx=Math.max(...MEDIA_ANO.map(a=>a[1]||0)), n=MEDIA_ANO.length, bw=W/n, w=Math.min(cel?30:70,bw*0.62);
+  const y=v=>pt+(H-pb-pt)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Média de pagantes da Série A por ano" style="display:block;font-family:var(--sans)">`;
+  MEDIA_ANO.forEach(([a,v],i)=>{const cx=bw*i+bw/2, x=cx-w/2;
+    if(v==null){s+=`<text x="${cx}" y="${H-pb-8}" text-anchor="middle" font-size="${cel?9:11}" fill="var(--texto-2)">${cel?"–":"pandemia"}</text>`;}
+    else{const c=a===2026?"var(--roxo)":"var(--cinza)";
+      s+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${H-pb-y(v)}" fill="${c}"><title>${a}: ${nf.format(v)} pagantes por jogo</title></rect>`;
+      s+=`<text x="${cx}" y="${y(v)-6}" text-anchor="middle" font-size="${cel?10.5:14}" font-weight="700" fill="${a===2026?"var(--roxo)":"var(--texto)"}">${cel?(v/1000).toFixed(1).replace(".",","):nf.format(v)}</text>`;}
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="${cel?10.5:13}" fill="var(--texto-2)">${cel?String(a).slice(2):a}</text>`;});
+  if(cel) s+=`<text x="0" y="12" font-size="10.5" fill="var(--texto-2)">em mil por jogo</text>`;
+  box.innerHTML=s+"</svg>";
+}
 function renderSemana(){
   const M=new Set(DADOS.rodadasSemana||[]);
   const js=DADOS.jogos.filter(j=>j.pub);
@@ -813,8 +833,8 @@ function init(){
   document.getElementById("tabPublico").addEventListener("click",e=>{const tr=e.target.closest("tr[data-k]");if(tr){st.slot=tr.dataset.k;render();document.getElementById("grade").scrollIntoView({behavior:"smooth",block:"center"});}});
   document.getElementById("fonte").textContent=DADOS.fonte;
   {const P=DADOS.jogos.filter(j=>j.pub);const ult=P.map(j=>j.d).sort((a,b)=>{const[x,y]=a.split("/"),[w,z]=b.split("/");return (+y*100+ +x)-(+z*100+ +w);}).pop();if(ult)document.getElementById("subPub").textContent=` · público de ${P.length} jogos, até ${ult}`;}
-  renderKpis();renderSemana();render();
-  let lw=window.innerWidth,tmr;window.addEventListener("resize",()=>{if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(tmr);tmr=setTimeout(()=>{renderSemana();renderTabelaPub();},150);});
+  renderKpis();renderSemana();renderMediaAno();render();
+  let lw=window.innerWidth,tmr;window.addEventListener("resize",()=>{if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(tmr);tmr=setTimeout(()=>{renderSemana();renderMediaAno();renderTabelaPub();},150);});
 }
 init();
 </script>
