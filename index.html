@@ -289,7 +289,7 @@ html,body{overflow-x:hidden}
     <div class="h2linha" style="margin-top:26px"><h2 style="font-size:17px">Média de público por mandante e horário</h2><div class="sec-filtro" data-sec></div></div>
     <p class="h2sub">Média em casa no domingo até 17h, no resto do fim de semana (sexta a domingo) e em dia de semana (segunda a quinta). A última coluna mostra quanto o clube perde do domingo até 17h para o dia de semana. Clique numa coluna para ordenar.</p>
     <div class="tabela-wrap"><table class="ranking" id="tabMandante"></table></div>
-    <p class="nota">Fim de semana inclui sexta à noite; segunda conta como dia de semana. Média só aparece com 2 jogos ou mais na faixa.</p>
+    <p class="nota">Fim de semana inclui sexta à noite; segunda conta como dia de semana. Média só aparece com 2 jogos ou mais na faixa. Entre parênteses, para Flamengo, Fluminense e Vasco: a média sem os clássicos em que mandam o jogo mas dividem o estádio com a torcida rival (Fla-Flu, Fla x Vasco e Flu x Vasco), só nas faixas que têm um desses jogos.</p>
     <div class="h2linha" style="margin-top:26px"><h2 style="font-size:17px">Maior e menor público em casa</h2><div class="sec-filtro" data-sec></div></div>
     <p class="h2sub">O maior e o menor público de cada mandante, com horário, estádio e ocupação. Clique numa coluna para ordenar.</p>
     <div class="tabela-wrap"><table class="ranking" id="tabMaxMin"></table></div>
@@ -598,15 +598,21 @@ function renderRankPub(){
   J.forEach((j,i)=>{h+=`<tr tabindex="0" data-k="${j.dia}|${j.h}"><td class="n">${i+1}</td><td><span class="clube">${escudo(j.m)}${j.m} ${j.pl||"x"} ${j.v}${escudo(j.v)}${RIO.has(j.m)&&RIO.has(j.v)?'<span class="tag" style="font-weight:400;color:var(--texto-2)">torcida dividida</span>':""}</span></td><td>${j.r}ª · ${j.d}</td><td>${j.dia} ${fmtH(j.h)}</td><td>${tvTag(j.dono)}</td><td class="n" style="font-weight:700">${nf.format(j.pub)}</td></tr>`;});
   document.getElementById("tabTopPub").innerHTML=h+"</tbody>";
   const base=filtrados(true).filter(j=>j.pub);
-  const L=DADOS.clubes.map(c=>{const js=base.filter(j=>j.m===c);const g={domtarde:[],fds:[],meio:[]};js.forEach(j=>g[grupoPub(j)].push(j.pub));
+  const L=DADOS.clubes.map(c=>{const js=base.filter(j=>j.m===c);const dv=j=>RIO.has(j.m)&&RIO.has(j.v);const g={domtarde:[],fds:[],meio:[]},g2={domtarde:[],fds:[],meio:[]};js.forEach(j=>{g[grupoPub(j)].push(j.pub);if(!dv(j))g2[grupoPub(j)].push(j.pub);});
     const md=a=>a.length>=2?a.reduce((x,y)=>x+y,0)/a.length:null;const tot=js.length?js.reduce((x,j)=>x+j.pub,0)/js.length:null;
-    const a=md(g.domtarde),b=md(g.fds),m=md(g.meio);return{c,n:js.length,tot,a,b,m,na:g.domtarde.length,nb:g.fds.length,nm:g.meio.length,queda:(a&&m)?m/a-1:null};}).filter(x=>x.n);
+    const j2=js.filter(j=>!dv(j));const tot2=j2.length?j2.reduce((x,j)=>x+j.pub,0)/j2.length:null;
+    const a=md(g.domtarde),b=md(g.fds),m=md(g.meio),a2=md(g2.domtarde),b2=md(g2.fds),m2=md(g2.meio);
+    const div={domtarde:g.domtarde.length-g2.domtarde.length,fds:g.fds.length-g2.fds.length,meio:g.meio.length-g2.meio.length};
+    return{c,n:js.length,tot,a,b,m,na:g.domtarde.length,nb:g.fds.length,nm:g.meio.length,queda:(a&&m)?m/a-1:null,
+      ndiv:js.length-j2.length,tot2,n2:j2.length,a2,b2,m2,na2:g2.domtarde.length,nb2:g2.fds.length,nm2:g2.meio.length,div,queda2:(a2&&m2)?m2/a2-1:null};}).filter(x=>x.n);
   ordena(L,st.ordM);
-  const cel=(v,n)=>v==null?`<td class="n" style="color:var(--texto-2)">–</td>`:`<td class="n">${nf.format(Math.round(v))} <span style="color:var(--texto-2);font-size:11px">(${n})</span></td>`;
+  const sem=(on,v,n)=>on?`<span class="jg">(${v==null?"–":nf.format(Math.round(v))} sem clássico)</span>`:"";
+  const cel=(v,n,on,v2,n2)=>v==null?`<td class="n" style="color:var(--texto-2)">–${sem(on,v2,n2)}</td>`:`<td class="n">${nf.format(Math.round(v))} <span style="color:var(--texto-2);font-size:11px">(${n})</span>${sem(on,v2,n2)}</td>`;
+  const pct=q=>q==null?"–":(q>=0?"+":"−")+Math.abs(Math.round(q*100))+"%";
   const cm=[["c","Mandante",0],["tot","Média geral",1],["a","Domingo até 17h",1],["b","Resto do fim de semana",1],["m","Dia de semana",1],["queda","Dia de semana vs domingo até 17h",1]];
   let t="<thead><tr>"+cm.map(([k,tt,n])=>`<th class="${n?"n":""}" data-c="${k}" scope="col">${tt}${seta(st.ordM,k)}</th>`).join("")+"</tr></thead><tbody>";
-  for(const x of L){const q=x.queda==null?"–":(x.queda>=0?"+":"−")+Math.abs(Math.round(x.queda*100))+"%";
-    t+=`<tr tabindex="0" data-t="${x.c}"><td><span class="clube">${escudo(x.c)}${x.c}</span></td><td class="n" style="font-weight:700">${nf.format(Math.round(x.tot))}</td>${cel(x.a,x.na)}${cel(x.b,x.nb)}${cel(x.m,x.nm)}<td class="n" style="font-weight:700;color:${x.queda!=null&&x.queda<-0.2?"var(--roxo)":"var(--texto)"}">${q}</td></tr>`;}
+  for(const x of L){const q=pct(x.queda);const dq=x.div.domtarde||x.div.meio;
+    t+=`<tr tabindex="0" data-t="${x.c}"><td><span class="clube">${escudo(x.c)}${x.c}</span></td><td class="n" style="font-weight:700">${nf.format(Math.round(x.tot))}${sem(x.ndiv>0,x.tot2,x.n2)}</td>${cel(x.a,x.na,x.div.domtarde>0,x.a2,x.na2)}${cel(x.b,x.nb,x.div.fds>0,x.b2,x.nb2)}${cel(x.m,x.nm,x.div.meio>0,x.m2,x.nm2)}<td class="n" style="font-weight:700;color:${x.queda!=null&&x.queda<-0.2?"var(--roxo)":"var(--texto)"}">${q}${dq?`<span class="jg">(${pct(x.queda2)} sem clássico)</span>`:""}</td></tr>`;}
   document.getElementById("tabMandante").innerHTML=t+"</tbody>";
   renderMaxMin(base);
 }
