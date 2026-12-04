@@ -230,7 +230,7 @@ html,body{overflow-x:hidden}
 
   <section class="bloco" id="blocoRankPub">
     <div class="h2linha"><h2 id="tituloTop">Ranking de público</h2><div class="sec-filtro" data-sec></div></div>
-    <p class="h2sub">Os maiores públicos do campeonato com dia, horário e emissora. Escudo à esquerda: mandante; à direita: visitante. Com um clube escolhido, mostra só os jogos dele em casa (ou só fora, se o filtro de mando estiver em Fora). Clique em Público para ver os maiores ou os menores.</p>
+    <p class="h2sub">Os 20 maiores públicos do campeonato com dia, horário, estádio e emissora. Escudo à esquerda: mandante; à direita: visitante. Com um clube escolhido, mostra só os jogos dele em casa (ou só fora, se o filtro de mando estiver em Fora). Clique em Público para ver os maiores ou os menores.</p>
     <div class="tabela-wrap"><table class="ranking" id="tabTopPub"></table></div>
     <div class="h2linha" style="margin-top:26px"><h2 style="font-size:17px">Média de público e ocupação por mandante</h2><div class="sec-filtro" data-sec></div></div>
     <p class="h2sub">Média em casa e ocupação do estádio (público ÷ capacidade, média dos jogos). Depois, a média no domingo até 17h, no resto do fim de semana (sexta a domingo) e em dia de semana (segunda a quinta). A última coluna mostra quanto o clube perde do domingo até 17h para o dia de semana. Clique numa coluna para ordenar.</p>
@@ -291,7 +291,7 @@ html,body{overflow-x:hidden}
   </section>
 
   <section class="bloco" id="blocoHorarios">
-    <h2>Os horários</h2>
+    <div class="h2linha"><h2>Os horários</h2><div class="sec-filtro" data-sec></div></div>
     <p class="h2sub">Em que dia e hora a CBF marcou os 380 jogos da Série A.</p>
   <div class="kpis" id="kpis"></div>
 
@@ -610,10 +610,10 @@ function grupoPub(j){const mi=minutos(j.h);if(j.dia==="Dom"&&mi<=17*60)return"do
 function renderRankPub(){
   const sec=document.getElementById("blocoRankPub"); if(!TEM_PUB){sec.hidden=true;return;} sec.hidden=false;
   const baseTop=st.clube?filtrados(true).filter(j=>st.mando==="fora"?j.v===st.clube:j.m===st.clube):filtrados(false);
-  const J=ordena(baseTop.filter(j=>j.pub).map(j=>({...j,jogo:j.m+" "+j.v,hm:hm(j.dia,j.h),tvn:j.dono==="Record/CazéTV"?"Record":j.dono})),ORD.top).slice(0,15);
-  let h=thx("top",[[null,"#",1],["jogo","Jogo",0,1],["r","Rod.",1],["hm","Horário"],["tvn","TV",0,1],["pub","Público",1]])+"<tbody>";
-  const tit=document.getElementById("tituloTop"); if(tit) tit.textContent=ORD.top.col==="pub"&&!ORD.top.desc?"Ranking de público: os 15 menores":"Ranking de público";
-  J.forEach((j,i)=>{h+=`<tr tabindex="0" data-k="${j.dia}|${j.h}"><td class="n">${i+1}</td><td><span class="clube">${escudo(j.m)}${j.m} ${j.pl||"x"} ${j.v}${escudo(j.v)}${RIO.has(j.m)&&RIO.has(j.v)?'<span class="tag" style="font-weight:400;color:var(--texto-2)">torcida dividida</span>':""}</span></td><td>${j.r}ª · ${j.d}</td><td>${j.dia} ${fmtH(j.h)}</td><td>${tvTag(j.dono)}</td><td class="n" style="font-weight:700">${nf.format(j.pub)}</td></tr>`;});
+  const J=ordena(baseTop.filter(j=>j.pub).map(j=>({...j,jogo:j.m+" "+j.v,hm:hm(j.dia,j.h),tvn:j.dono==="Record/CazéTV"?"Record":j.dono})),ORD.top).slice(0,20);
+  let h=thx("top",[[null,"#",1],["jogo","Jogo",0,1],["r","Rod.",1],["hm","Horário"],["e","Estádio",0,1],["tvn","TV",0,1],["pub","Público",1]])+"<tbody>";
+  const tit=document.getElementById("tituloTop"); if(tit) tit.textContent=ORD.top.col==="pub"&&!ORD.top.desc?"Ranking de público: os 20 menores":"Ranking de público";
+  J.forEach((j,i)=>{h+=`<tr tabindex="0" data-k="${j.dia}|${j.h}"><td class="n">${i+1}</td><td><span class="clube">${escudo(j.m)}${j.m} ${j.pl||"x"} ${j.v}${escudo(j.v)}${RIO.has(j.m)&&RIO.has(j.v)?'<span class="tag" style="font-weight:400;color:var(--texto-2)">torcida dividida</span>':""}</span></td><td>${j.r}ª · ${j.d}</td><td>${j.dia} ${fmtH(j.h)}</td><td>${j.e||"–"}</td><td>${tvTag(j.dono)}</td><td class="n" style="font-weight:700">${nf.format(j.pub)}</td></tr>`;});
   document.getElementById("tabTopPub").innerHTML=h+"</tbody>";
   const base=filtrados(true).filter(j=>j.pub);
   const L=DADOS.clubes.map(c=>{const js=base.filter(j=>j.m===c);const dv=j=>RIO.has(j.m)&&RIO.has(j.v);const g={domtarde:[],fds:[],meio:[]},g2={domtarde:[],fds:[],meio:[]};js.forEach(j=>{g[grupoPub(j)].push(j.pub);if(!dv(j))g2[grupoPub(j)].push(j.pub);});
